@@ -6,7 +6,7 @@ import Link from "next/link";
 import { api } from "@/lib/axios";
 import { confirmPopup } from "@/lib/confirmPopup";
 import { useExpenseStore, ExpenseItem } from "@/store/useExpenseStore";
-import { expenseAdded, expenseFailed } from "@/lib/notifyAction";
+import { expenseAdded, incomeAdded, expenseFailed } from "@/lib/notifyAction";
 import EmptyActivityIllustration from "@/components/EmptyActivityIllustration";
 
 export default function DashboardWidgets() {
@@ -47,15 +47,19 @@ export default function DashboardWidgets() {
         isDebtRelated: entryType === "EXPENSE" ? isDebt : false,
       });
 
-      expenseAdded(
-        `${entryType === "INCOME" ? "+" : ""}₹${numericAmount.toLocaleString("en-IN")}${
-          entryType === "INCOME"
-            ? trimmedNote
-              ? ` • ${trimmedNote}`
-              : " • INCOME"
-            : ` • ${category}${trimmedNote ? ` (${trimmedNote})` : ""}`
-        }`
-      );
+      if (entryType === "INCOME") {
+        incomeAdded(
+          `+₹${numericAmount.toLocaleString("en-IN")}${
+            trimmedNote ? ` • ${trimmedNote}` : " • INCOME"
+          }`
+        );
+      } else {
+        expenseAdded(
+          `₹${numericAmount.toLocaleString("en-IN")} • ${category}${
+            trimmedNote ? ` (${trimmedNote})` : ""
+          }`
+        );
+      }
 
       setAmount("");
       setNote("");
@@ -183,7 +187,11 @@ export default function DashboardWidgets() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full md:w-auto flex items-center justify-center gap-2 bg-[var(--color-amber)] text-[var(--color-vanta)] font-sans font-bold uppercase py-3 px-6 border-2 border-[var(--color-amber)] hover:-translate-y-[2px] hover:-translate-x-[2px] shadow-[4px_4px_0px_0px_rgba(234,88,12,0.4)] hover:shadow-[4px_4px_0px_0px_rgba(234,88,12,1)] transition-all cursor-pointer disabled:opacity-70"
+            className={`w-full md:w-auto flex items-center justify-center gap-2 font-sans font-bold uppercase py-3 px-6 border-2 transition-all cursor-pointer disabled:opacity-70 ${
+              entryType === "INCOME"
+                ? "bg-[#21A366] text-white border-[#21A366] hover:-translate-y-[2px] hover:-translate-x-[2px] shadow-[4px_4px_0px_0px_rgba(33,163,102,0.4)] hover:shadow-[4px_4px_0px_0px_rgba(33,163,102,1)]"
+                : "bg-[var(--color-amber)] text-[var(--color-vanta)] border-[var(--color-amber)] hover:-translate-y-[2px] hover:-translate-x-[2px] shadow-[4px_4px_0px_0px_rgba(234,88,12,0.4)] hover:shadow-[4px_4px_0px_0px_rgba(234,88,12,1)]"
+            }`}
           >
             {loading ? <Loader2 className="w-5 h-5 animate-spin" strokeWidth={3} /> : <Plus className="w-5 h-5" strokeWidth={3} />}
             {entryType === "INCOME" ? "Add Income" : "Log Expense"}

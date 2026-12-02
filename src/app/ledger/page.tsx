@@ -64,6 +64,18 @@ const DEFAULT_SUMMARY: LedgerSummary = {
 
 const ITEMS_PER_PAGE = 10;
 
+const DATE_INPUT_CLASS =
+  "bg-[var(--color-charcoal)] border border-zinc-700 hover:border-zinc-500 text-[var(--color-coolwhite)] font-mono text-xs py-2.5 px-3 focus:outline-none focus:border-[var(--color-amber)] rounded-none transition-colors [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-80 hover:[&::-webkit-calendar-picker-indicator]:opacity-100";
+
+const toDateInputValue = (isoDate: string) => {
+  const d = new Date(isoDate);
+  if (Number.isNaN(d.getTime())) return new Date().toISOString().slice(0, 10);
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+};
+
 export default function LedgerPage() {
   const user = useAuthStore((state) => state.user);
 
@@ -92,6 +104,7 @@ export default function LedgerPage() {
 
   const [editingTx, setEditingTx] = useState<LedgerItem | null>(null);
   const [editType, setEditType] = useState<"EXPENSE" | "INCOME">("EXPENSE");
+  const [editDate, setEditDate] = useState("");
   const [editAmount, setEditAmount] = useState("");
   const [editCategory, setEditCategory] = useState("FOOD");
   const [editPaymentMethod, setEditPaymentMethod] = useState("UPI");
@@ -231,6 +244,7 @@ export default function LedgerPage() {
   const openEditModal = (tx: LedgerItem) => {
     setEditingTx(tx);
     setEditType(tx.type?.toUpperCase() === "INCOME" ? "INCOME" : "EXPENSE");
+    setEditDate(toDateInputValue(tx.date));
     setEditAmount(String(tx.amount));
     setEditCategory(tx.category || "FOOD");
     setEditPaymentMethod(tx.paymentMethod || "UPI");
@@ -266,10 +280,14 @@ export default function LedgerPage() {
     setSavingEdit(true);
 
     const resolvedCategory = editType === "INCOME" ? "OTHER" : editCategory;
+    const resolvedDateIso = editDate
+      ? new Date(`${editDate}T12:00:00.000`).toISOString()
+      : editingTx.date;
 
     try {
       const { data } = await api.put(`/expenses/${editingTx._id}`, {
         type: editType,
+        date: resolvedDateIso,
         amount: Number(editAmount || editingTx.amount),
         category: resolvedCategory,
         paymentMethod: editPaymentMethod,
@@ -281,6 +299,7 @@ export default function LedgerPage() {
       const updatedDoc: LedgerItem = data?.expense || {
         ...editingTx,
         type: editType,
+        date: resolvedDateIso,
         amount: Number(editAmount || editingTx.amount),
         category: resolvedCategory,
         paymentMethod: editPaymentMethod,
@@ -560,19 +579,31 @@ export default function LedgerPage() {
                   </div>
 
                   {exportScope === "CUSTOM_RANGE" && (
-                    <div className="mt-3 grid grid-cols-2 gap-2">
-                      <input
-                        type="date"
-                        value={customStartDate}
-                        onChange={(e) => setCustomStartDate(e.target.value)}
-                        className="bg-[var(--color-charcoal)] border border-zinc-700 text-[var(--color-coolwhite)] font-mono text-[11px] py-1.5 px-2 focus:outline-none focus:border-[var(--color-amber)]"
-                      />
-                      <input
-                        type="date"
-                        value={customEndDate}
-                        onChange={(e) => setCustomEndDate(e.target.value)}
-                        className="bg-[var(--color-charcoal)] border border-zinc-700 text-[var(--color-coolwhite)] font-mono text-[11px] py-1.5 px-2 focus:outline-none focus:border-[var(--color-amber)]"
-                      />
+                    <div className="mt-3 grid grid-cols-2 gap-2.5">
+                      <div>
+                        <span className="font-mono text-[10px] uppercase text-[var(--color-muted)] block mb-1">
+                          From
+                        </span>
+                        <input
+                          type="date"
+                          value={customStartDate}
+                          onChange={(e) => setCustomStartDate(e.target.value)}
+                          style={{ colorScheme: "dark" }}
+                          className={`w-full ${DATE_INPUT_CLASS} py-1.5 px-2 text-[11px]`}
+                        />
+                      </div>
+                      <div>
+                        <span className="font-mono text-[10px] uppercase text-[var(--color-muted)] block mb-1">
+                          To
+                        </span>
+                        <input
+                          type="date"
+                          value={customEndDate}
+                          onChange={(e) => setCustomEndDate(e.target.value)}
+                          style={{ colorScheme: "dark" }}
+                          className={`w-full ${DATE_INPUT_CLASS} py-1.5 px-2 text-[11px]`}
+                        />
+                      </div>
                     </div>
                   )}
                 </div>
@@ -701,10 +732,11 @@ export default function LedgerPage() {
               <button
                 type="button"
                 onClick={() => setShowFilters(!showFilters)}
-                className={`w-full md:w-auto flex items-center justify-center gap-2 font-sans font-bold uppercase py-3 px-5 border-2 transition-all rounded-none cursor-pointer ${showFilters
+                className={`w-full md:w-auto flex items-center justify-center gap-2 font-sans font-bold uppercase py-3 px-5 border-2 transition-all rounded-none cursor-pointer ${
+                  showFilters
                     ? "bg-[var(--color-coolwhite)] text-[var(--color-vanta)] border-[var(--color-coolwhite)]"
                     : "bg-[var(--color-charcoal)] text-[var(--color-coolwhite)] border-zinc-800 hover:border-[var(--color-amber)]"
-                  }`}
+                }`}
               >
                 <SlidersHorizontal className="w-4 h-4" />
                 {showFilters ? "Hide Filters" : "More Filters"}
@@ -730,10 +762,11 @@ export default function LedgerPage() {
                         type="button"
                         key={method}
                         onClick={() => setPaymentMethod(method)}
-                        className={`flex-1 py-2 font-mono text-xs uppercase border rounded-none transition-colors cursor-pointer ${paymentMethod === method
+                        className={`flex-1 py-2 font-mono text-xs uppercase border rounded-none transition-colors cursor-pointer ${
+                          paymentMethod === method
                             ? "bg-[var(--color-amber)] text-[var(--color-vanta)] border-[var(--color-amber)] font-bold"
                             : "bg-transparent text-[var(--color-muted)] border-zinc-700 hover:border-[var(--color-coolwhite)]"
-                          }`}
+                        }`}
                       >
                         {method}
                       </button>
@@ -943,7 +976,7 @@ export default function LedgerPage() {
                                 type="button"
                                 onClick={() => openEditModal(tx)}
                                 className="text-[var(--color-muted)] hover:text-[var(--color-coolwhite)] transition-colors cursor-pointer"
-                                title="Edit Entry & Proof"
+                                title="Edit Entry"
                               >
                                 <Edit2 className="w-4 h-4" />
                               </button>
@@ -1029,7 +1062,11 @@ export default function LedgerPage() {
                 </button>
               </div>
 
-              <div className={`grid grid-cols-2 ${previewIsIncome ? "sm:grid-cols-3" : "sm:grid-cols-4"} gap-4 border-b border-zinc-800 pb-5`}>
+              <div
+                className={`grid grid-cols-2 ${
+                  previewIsIncome ? "sm:grid-cols-3" : "sm:grid-cols-4"
+                } gap-4 border-b border-zinc-800 pb-5`}
+              >
                 <div className="bg-[var(--color-charcoal)] border border-zinc-800 p-3.5">
                   <div className="font-mono text-[10px] uppercase text-[var(--color-muted)]">
                     Amount
@@ -1133,10 +1170,12 @@ export default function LedgerPage() {
           <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
             <form
               onSubmit={handleSaveEdit}
-              className="w-full max-w-md bg-[var(--color-vanta)] text-[var(--color-coolwhite)] border-2 border-[var(--color-amber)] shadow-[6px_6px_0px_0px_var(--color-amber)] p-5 flex flex-col gap-4"
+              className="w-full max-w-md bg-[var(--color-vanta)] text-[var(--color-coolwhite)] border-2 border-[var(--color-amber)] shadow-[6px_6px_0px_0px_var(--color-amber)] p-5 flex flex-col gap-4 max-h-[92vh] overflow-y-auto"
             >
               <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
-                <h2 className="font-sans text-base font-bold uppercase">Edit Entry & Proof</h2>
+                <h2 className="font-sans text-base font-bold uppercase">
+                  Edit {editType === "INCOME" ? "Income" : "Expense"}
+                </h2>
                 <button
                   type="button"
                   onClick={() => setEditingTx(null)}
@@ -1174,7 +1213,20 @@ export default function LedgerPage() {
                 </button>
               </div>
 
-              <div className={`grid ${editType === "EXPENSE" ? "grid-cols-2" : "grid-cols-1"} gap-3`}>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-mono text-[10px] uppercase text-[var(--color-muted)] block mb-1">
+                    Date
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={editDate}
+                    onChange={(e) => setEditDate(e.target.value)}
+                    style={{ colorScheme: "dark" }}
+                    className={`w-full ${DATE_INPUT_CLASS} py-2 px-2.5`}
+                  />
+                </div>
                 <div>
                   <label className="font-mono text-[10px] uppercase text-[var(--color-muted)] block mb-1">
                     Amount (₹)
@@ -1185,9 +1237,12 @@ export default function LedgerPage() {
                     min={1}
                     value={editAmount}
                     onChange={(e) => setEditAmount(e.target.value)}
-                    className="w-full bg-[var(--color-charcoal)] border border-zinc-800 px-3 py-2 font-mono text-xs focus:outline-none focus:border-[var(--color-amber)]"
+                    className="w-full bg-[var(--color-charcoal)] border border-zinc-700 px-3 py-2 font-mono text-xs focus:outline-none focus:border-[var(--color-amber)]"
                   />
                 </div>
+              </div>
+
+              <div className={`grid ${editType === "EXPENSE" ? "grid-cols-2" : "grid-cols-1"} gap-3`}>
                 {editType === "EXPENSE" && (
                   <div>
                     <label className="font-mono text-[10px] uppercase text-[var(--color-muted)] block mb-1">
@@ -1196,7 +1251,7 @@ export default function LedgerPage() {
                     <select
                       value={editCategory}
                       onChange={(e) => setEditCategory(e.target.value)}
-                      className="w-full bg-[var(--color-charcoal)] border border-zinc-800 px-3 py-2 font-mono text-xs focus:outline-none focus:border-[var(--color-amber)]"
+                      className="w-full bg-[var(--color-charcoal)] border border-zinc-700 px-3 py-2 font-mono text-xs focus:outline-none focus:border-[var(--color-amber)]"
                     >
                       <option value="FOOD">FOOD</option>
                       <option value="TRAVEL">TRAVEL</option>
@@ -1206,9 +1261,6 @@ export default function LedgerPage() {
                     </select>
                   </div>
                 )}
-              </div>
-
-              <div className={`grid ${editType === "EXPENSE" ? "grid-cols-2" : "grid-cols-1"} gap-3`}>
                 <div>
                   <label className="font-mono text-[10px] uppercase text-[var(--color-muted)] block mb-1">
                     Method
@@ -1216,27 +1268,28 @@ export default function LedgerPage() {
                   <select
                     value={editPaymentMethod}
                     onChange={(e) => setEditPaymentMethod(e.target.value)}
-                    className="w-full bg-[var(--color-charcoal)] border border-zinc-800 px-3 py-2 font-mono text-xs focus:outline-none focus:border-[var(--color-amber)]"
+                    className="w-full bg-[var(--color-charcoal)] border border-zinc-700 px-3 py-2 font-mono text-xs focus:outline-none focus:border-[var(--color-amber)]"
                   >
                     <option value="UPI">UPI</option>
                     <option value="CASH">CASH</option>
                     <option value="CARD">CARD</option>
                   </select>
                 </div>
-                {editType === "EXPENSE" && (
-                  <div className="flex items-end pb-2">
-                    <label className="inline-flex items-center gap-2 font-mono text-xs uppercase text-[var(--color-muted)] cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={editIsDebt}
-                        onChange={(e) => setEditIsDebt(e.target.checked)}
-                        className="accent-[var(--color-amber)]"
-                      />
-                      Debt Related
-                    </label>
-                  </div>
-                )}
               </div>
+
+              {editType === "EXPENSE" && (
+                <div>
+                  <label className="inline-flex items-center gap-2 font-mono text-xs uppercase text-[var(--color-muted)] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={editIsDebt}
+                      onChange={(e) => setEditIsDebt(e.target.checked)}
+                      className="accent-[var(--color-amber)]"
+                    />
+                    Debt Related
+                  </label>
+                </div>
+              )}
 
               <div>
                 <label className="font-mono text-[10px] uppercase text-[var(--color-muted)] block mb-1">
@@ -1247,7 +1300,7 @@ export default function LedgerPage() {
                   value={editNotes}
                   onChange={(e) => setEditNotes(e.target.value)}
                   placeholder={editType === "INCOME" ? "Salary, refund, allowance..." : "Expense note..."}
-                  className="w-full bg-[var(--color-charcoal)] border border-zinc-800 px-3 py-2 font-mono text-xs focus:outline-none focus:border-[var(--color-amber)]"
+                  className="w-full bg-[var(--color-charcoal)] border border-zinc-700 px-3 py-2 font-mono text-xs focus:outline-none focus:border-[var(--color-amber)]"
                 />
               </div>
 

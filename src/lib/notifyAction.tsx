@@ -11,7 +11,7 @@ import {
   X,
 } from "lucide-react";
 
-type ToneKind = "expense" | "lent" | "borrowed" | "budget" | "error";
+type ToneKind = "expense" | "income" | "lent" | "borrowed" | "budget" | "error";
 
 interface NoteSpec {
   freq: number;
@@ -72,7 +72,6 @@ function playToneSequence(notes: NoteSpec[]) {
       osc.stop(now + n.delay + n.duration + 0.02);
     }
   } catch {
-    // Ignore audio context blocks or unsupported playback
   }
 }
 
@@ -82,6 +81,13 @@ export function playActionSound(kind: ToneKind) {
       playToneSequence([
         { freq: 523.25, delay: 0, duration: 0.12, type: "triangle", gain: 0.12 },
         { freq: 659.25, delay: 0.08, duration: 0.16, type: "triangle", gain: 0.13 },
+      ]);
+      break;
+    case "income":
+      playToneSequence([
+        { freq: 587.33, delay: 0, duration: 0.1, type: "sine", gain: 0.13 },
+        { freq: 783.99, delay: 0.08, duration: 0.12, type: "sine", gain: 0.13 },
+        { freq: 1046.5, delay: 0.16, duration: 0.18, type: "sine", gain: 0.14 },
       ]);
       break;
     case "lent":
@@ -184,7 +190,6 @@ function showCustomToast({
   );
 }
 
-// Direct 2-word API notification triggers
 export function expenseAdded(detail?: string) {
   showCustomToast({
     tone: "expense",
@@ -196,12 +201,23 @@ export function expenseAdded(detail?: string) {
   });
 }
 
+export function incomeAdded(detail?: string) {
+  showCustomToast({
+    tone: "income",
+    badge: "INCOME LOGGED",
+    title: "added income",
+    subtitle: detail || "Balance updated",
+    accent: "emerald",
+    icon: <ArrowUpRight className="w-5 h-5 text-[#21A366]" />,
+  });
+}
+
 export function expenseFailed(detail?: string) {
   showCustomToast({
     tone: "error",
     badge: "API ERROR",
     title: "Expense Failed",
-    subtitle: detail || "Could not log expense",
+    subtitle: detail || "Could not log entry",
     accent: "crimson",
     icon: <AlertTriangle className="w-5 h-5 text-[var(--color-crimson)]" />,
     duration: 3800,
@@ -276,6 +292,7 @@ export function budgetFailed(detail?: string) {
     duration: 3800,
   });
 }
+
 export function securityUpdated(detail?: string) {
   showCustomToast({
     tone: "budget",

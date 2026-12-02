@@ -52,6 +52,8 @@ interface PersonCardProps {
   isExpanded: boolean;
   activePartialEntry: string | null;
   partialAmount: string;
+  partialLoadingId: string | null;
+  settlingAccountId: string | null;
   onToggleExpand: (id: string) => void;
   onStartPartial: (entryId: string) => void;
   onCancelPartial: () => void;
@@ -67,6 +69,8 @@ function PersonCard({
   isExpanded,
   activePartialEntry,
   partialAmount,
+  partialLoadingId,
+  settlingAccountId,
   onToggleExpand,
   onStartPartial,
   onCancelPartial,
@@ -76,6 +80,9 @@ function PersonCard({
 }: PersonCardProps) {
   const firstEntry = person.entries[0];
   const isPaying = Boolean(firstEntry && activePartialEntry === firstEntry._id);
+  const isSavingPartial = Boolean(firstEntry && partialLoadingId === firstEntry._id);
+  const isSettlingFull = settlingAccountId === person._id;
+  const isAnyActionRunning = isSavingPartial || isSettlingFull;
 
   return (
     <div className="bg-[var(--color-vanta)] border-2 border-[var(--color-charcoal)] shadow-[var(--shadow-brutal)] flex flex-col mb-4 rounded-none">
@@ -149,21 +156,25 @@ function PersonCard({
                     placeholder={`Max ₹${firstEntry.amount}`}
                     value={partialAmount}
                     onChange={(e) => onChangePartialAmount(e.target.value)}
+                    disabled={isSavingPartial}
                     autoFocus
-                    className="w-full bg-[var(--color-charcoal)] border border-zinc-700 text-[var(--color-coolwhite)] font-mono py-2 pl-9 pr-3 focus:outline-none focus:border-[var(--color-amber)] rounded-none text-sm"
+                    className="w-full bg-[var(--color-charcoal)] border border-zinc-700 text-[var(--color-coolwhite)] font-mono py-2 pl-9 pr-3 focus:outline-none focus:border-[var(--color-amber)] rounded-none text-sm disabled:opacity-60"
                   />
                 </div>
                 <button
                   type="button"
+                  disabled={isSavingPartial}
                   onClick={() => onPartialPay(person._id, firstEntry)}
-                  className="bg-[var(--color-amber)] text-[var(--color-vanta)] font-sans font-bold text-xs uppercase px-4 py-2 border-2 border-[var(--color-amber)] hover:-translate-y-[1px] hover:-translate-x-[1px] shadow-[2px_2px_0px_0px_var(--color-vanta)] transition-all cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 bg-[var(--color-amber)] text-[var(--color-vanta)] font-sans font-bold text-xs uppercase px-4 py-2 border-2 border-[var(--color-amber)] hover:-translate-y-[1px] hover:-translate-x-[1px] shadow-[2px_2px_0px_0px_var(--color-vanta)] transition-all cursor-pointer disabled:opacity-60"
                 >
-                  Save
+                  {isSavingPartial && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  {isSavingPartial ? "Saving..." : "Save"}
                 </button>
                 <button
                   type="button"
+                  disabled={isSavingPartial}
                   onClick={onCancelPartial}
-                  className="text-[var(--color-muted)] font-sans font-bold text-xs uppercase px-3 py-2 hover:text-[var(--color-coolwhite)] transition-colors cursor-pointer"
+                  className="text-[var(--color-muted)] font-sans font-bold text-xs uppercase px-3 py-2 hover:text-[var(--color-coolwhite)] transition-colors cursor-pointer disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -172,19 +183,26 @@ function PersonCard({
               <div className="flex justify-between items-center gap-4">
                 <button
                   type="button"
+                  disabled={isAnyActionRunning}
                   onClick={() => {
                     if (firstEntry) onStartPartial(firstEntry._id);
                   }}
-                  className="flex-1 bg-[var(--color-charcoal)] text-[var(--color-coolwhite)] font-sans font-bold text-xs uppercase py-2 border border-zinc-700 hover:border-[var(--color-amber)] transition-colors cursor-pointer"
+                  className="flex-1 bg-[var(--color-charcoal)] text-[var(--color-coolwhite)] font-sans font-bold text-xs uppercase py-2 border border-zinc-700 hover:border-[var(--color-amber)] transition-colors cursor-pointer disabled:opacity-50"
                 >
                   Partial Payment
                 </button>
                 <button
                   type="button"
+                  disabled={isAnyActionRunning}
                   onClick={() => onSettleFull(person)}
-                  className="flex items-center justify-center gap-2 flex-1 bg-[var(--color-vanta)] text-[var(--color-coolwhite)] font-sans font-bold text-xs uppercase py-2 border border-zinc-700 hover:border-[#21A366] hover:text-[#21A366] transition-colors cursor-pointer"
+                  className="flex items-center justify-center gap-2 flex-1 bg-[var(--color-vanta)] text-[var(--color-coolwhite)] font-sans font-bold text-xs uppercase py-2 border border-zinc-700 hover:border-[#21A366] hover:text-[#21A366] transition-colors cursor-pointer disabled:opacity-60"
                 >
-                  <CheckCircle2 className="w-4 h-4" /> Settle Full
+                  {isSettlingFull ? (
+                    <Loader2 className="w-4 h-4 animate-spin text-[#21A366]" />
+                  ) : (
+                    <CheckCircle2 className="w-4 h-4" />
+                  )}
+                  {isSettlingFull ? "Settling..." : "Settle Full"}
                 </button>
               </div>
             )}
@@ -211,6 +229,8 @@ export default function DebtsPage() {
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [partialLoadingId, setPartialLoadingId] = useState<string | null>(null);
+  const [settlingAccountId, setSettlingAccountId] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   const [expandedCards, setExpandedCards] = useState<string[]>([]);
@@ -312,6 +332,7 @@ export default function DebtsPage() {
     const payAmt = Number(partialAmount);
     if (!payAmt || payAmt <= 0 || payAmt > entry.amount) return;
 
+    setPartialLoadingId(entry._id);
     setError("");
     try {
       const { data } = await api.patch(
@@ -324,6 +345,8 @@ export default function DebtsPage() {
       refreshDashboardData();
     } catch (err: any) {
       setError(err.response?.data?.message || "Partial payment failed");
+    } finally {
+      setPartialLoadingId(null);
     }
   };
 
@@ -334,6 +357,7 @@ export default function DebtsPage() {
     );
     if (!confirmed) return;
 
+    setSettlingAccountId(person._id);
     setError("");
     try {
       const { data } = await api.patch(`/debts/${person._id}/settle`);
@@ -342,6 +366,8 @@ export default function DebtsPage() {
       refreshDashboardData();
     } catch (err: any) {
       setError(err.response?.data?.message || "Failed to settle");
+    } finally {
+      setSettlingAccountId(null);
     }
   };
 
@@ -355,7 +381,7 @@ export default function DebtsPage() {
       <main className="transition-all duration-300 ease-in-out md:pl-24 pt-10 pr-6 pb-12 lg:pr-10">
         <header className="mb-8 pl-4 pr-2">
           <h1 className="font-sans text-4xl font-bold uppercase tracking-tight text-[var(--color-vanta)]">
-            Debts & Settlements 
+            Debts & Settlements
           </h1>
           <p className="font-mono text-sm text-[var(--color-muted)] mt-1 uppercase">
             Track lent & borrowed money by person
@@ -473,7 +499,8 @@ export default function DebtsPage() {
                 type="date"
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
-                className="w-full lg:w-40 bg-[var(--color-charcoal)] border border-zinc-800 text-[var(--color-coolwhite)] font-mono py-3 px-3 focus:outline-none focus:border-[var(--color-amber)] rounded-none"
+                style={{ colorScheme: "dark" }}
+                className="w-full lg:w-40 bg-[var(--color-charcoal)] border border-zinc-800 text-[var(--color-coolwhite)] font-mono py-3 px-3 focus:outline-none focus:border-[var(--color-amber)] rounded-none [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-80 hover:[&::-webkit-calendar-picker-indicator]:opacity-100"
               />
 
               <button
@@ -486,7 +513,7 @@ export default function DebtsPage() {
                 ) : (
                   <Plus className="w-5 h-5" strokeWidth={3} />
                 )}
-                Add Record
+                {submitting ? "Adding..." : "Add Record"}
               </button>
             </form>
           </div>
@@ -511,6 +538,8 @@ export default function DebtsPage() {
                     isExpanded={expandedCards.includes(person._id)}
                     activePartialEntry={activePartialEntry}
                     partialAmount={partialAmount}
+                    partialLoadingId={partialLoadingId}
+                    settlingAccountId={settlingAccountId}
                     onToggleExpand={toggleExpand}
                     onStartPartial={(entryId) => {
                       setActivePartialEntry(entryId);
@@ -545,6 +574,8 @@ export default function DebtsPage() {
                     isExpanded={expandedCards.includes(person._id)}
                     activePartialEntry={activePartialEntry}
                     partialAmount={partialAmount}
+                    partialLoadingId={partialLoadingId}
+                    settlingAccountId={settlingAccountId}
                     onToggleExpand={toggleExpand}
                     onStartPartial={(entryId) => {
                       setActivePartialEntry(entryId);
