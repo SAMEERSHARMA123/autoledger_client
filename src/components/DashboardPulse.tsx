@@ -52,16 +52,27 @@ export default function DashboardPulse() {
           transform-origin: left;
           animation: chartGrowHorizontal 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
         }
+        .pulse-value-label {
+          opacity: 1;
+        }
+        @media (min-width: 640px) and (hover: hover) {
+          .pulse-value-label {
+            opacity: 0;
+            transition: opacity 0.2s ease;
+          }
+          .group:hover .pulse-value-label {
+            opacity: 1;
+          }
+        }
       `}} />
 
       <div ref={sectionRef} className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6 w-full">
-        
-        {/* LEFT BOX: 7-DAY SPENDING PULSE */}
+
         <div className="lg:col-span-2 bg-[var(--color-vanta)] border-2 border-[var(--color-charcoal)] p-5 shadow-[var(--shadow-brutal)] flex flex-col">
           <div className="border-b border-zinc-800 pb-4 mb-6 flex justify-between items-center">
             <h2 className="font-sans font-bold text-lg uppercase tracking-wide text-[var(--color-coolwhite)] flex items-center gap-2">
               <BarChart3 className="w-5 h-5 text-[var(--color-amber)]" />
-              7-Day Pulse 
+              7-Day Pulse
             </h2>
             <span className="font-mono text-xs text-[var(--color-muted)] uppercase border border-zinc-800 px-2 py-1">
               Last 7 Days
@@ -84,7 +95,7 @@ export default function DashboardPulse() {
                     className="flex flex-col items-center gap-3 w-full h-full justify-end group"
                   >
                     <div className="relative flex flex-col items-center w-full justify-end flex-1 min-h-0">
-                      <span className="absolute -top-6 font-mono text-[10px] sm:text-xs text-[var(--color-coolwhite)] opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+                      <span className="pulse-value-label absolute -top-6 font-mono text-[10px] sm:text-xs text-[var(--color-coolwhite)] whitespace-nowrap">
                         ₹{data.amount.toLocaleString("en-IN")}
                       </span>
                       <div
@@ -94,7 +105,7 @@ export default function DashboardPulse() {
                           data.isHighest
                             ? "bg-[var(--color-amber)]"
                             : data.amount > 0
-                            ? "bg-[var(--color-muted)] group-hover:bg-zinc-500"
+                            ? "bg-[var(--color-muted)] sm:group-hover:bg-zinc-500"
                             : "bg-zinc-800"
                         }`}
                         style={{
@@ -119,7 +130,6 @@ export default function DashboardPulse() {
           </div>
         </div>
 
-        {/* RIGHT BOX: CATEGORY SPLIT */}
         <div className="lg:col-span-1 bg-[var(--color-vanta)] border-2 border-[var(--color-charcoal)] p-5 shadow-[var(--shadow-brutal)] flex flex-col">
           <div className="border-b border-zinc-800 pb-4 mb-6">
             <h2 className="font-sans font-bold text-lg uppercase tracking-wide text-[var(--color-coolwhite)] flex items-center gap-2">
