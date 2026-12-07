@@ -55,7 +55,7 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         <Script
-          src="https://googletagmanager.com"
+          src="https://www.googletagmanager.com/gtag/js?id=G-0T75JR7QHF"
           strategy="afterInteractive"
         />
         <Script id="google-analytics" strategy="afterInteractive">
@@ -72,9 +72,9 @@ export default function RootLayout({
         className={`${spaceGrotesk.variable} ${ibmPlexMono.variable} font-sans antialiased bg-[var(--color-vanta)] text-[var(--color-coolwhite)]`}
       >
         <AuthProvider>
-  {children}
-  <Toaster position="bottom-right" expand={false} />
-</AuthProvider>
+          {children}
+          <Toaster position="bottom-right" expand={false} />
+        </AuthProvider>
       </body>
     </html>
   );
