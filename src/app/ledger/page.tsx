@@ -1328,7 +1328,6 @@ export default function LedgerPage() {
                   <input
                     type="file"
                     accept="image/*"
-                    capture="environment"
                     onChange={handleProofImageChange}
                     className="hidden"
                   />
